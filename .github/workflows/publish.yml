@@ -34,11 +34,16 @@ jobs:
         run: |
           pip install --require-hashes -r requirements.lock
 
-      - name: Install build frontend
-        run: pip install build
+      - name: Install build frontend (hash-verified)
+        run: pip install --require-hashes -r .github/ci-requirements/build-requirements.txt
 
       - name: Build sdist and wheel
         run: python -m build
+
+      # Checklist item 18: nothing ships that should not. Fails on secret/credential
+      # files and on paid assets or the gitignored engine (analyzers/, guardian.py).
+      - name: Check distribution contents
+        run: python .github/scripts/release_guard.py contents dist --profile community
 
       - name: Upload dist artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -83,3 +88,30 @@ jobs:
         uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33  # release/v1
         with:
           attestations: true
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Checklist item 19: confirm PyPI serves exactly what this workflow built.
+  # Runs in its own job with read-only permissions (no OIDC token), after the
+  # publish job. Compares PyPI's recorded SHA-256 for every file with the
+  # artifact from the build job; a mismatch fails the run loudly.
+  # ──────────────────────────────────────────────────────────────────────────
+  verify:
+    name: Verify published hashes
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Download dist artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Compare PyPI SHA-256 with the CI build
+        run: python3 .github/scripts/release_guard.py verify dist

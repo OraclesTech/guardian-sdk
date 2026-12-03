@@ -32,8 +32,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install pip-audit
-        run: pip install pip-audit
+      - name: Install pip-audit (hash-verified)
+        run: pip install --require-hashes -r .github/ci-requirements/audit-requirements.txt
 
       - name: Audit core dependencies (hash-verified lockfile)
         # --require-hashes ensures we audit what we actually ship,
