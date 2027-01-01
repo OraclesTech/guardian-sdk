@@ -6,7 +6,7 @@ scipy>=1.7.0
 # Logging and utilities
 loguru>=0.7.3
 pydantic>=2.14.2
-python-dotenv>=1.2.4
+python-dotenv>=1.2.5
 tenacity>=9.2.1
 
 # Optional AI provider support (installed via extras_require)
